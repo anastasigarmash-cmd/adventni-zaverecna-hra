@@ -1,0 +1,587 @@
+<!doctype html>
+<html lang="cs">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width,initial-scale=1" />
+  <title>Skoro po měsíci…</title>
+  <style>
+    :root{
+      --bg:#070912;
+      --panel2:rgba(0,0,0,.28);
+      --border:rgba(255,255,255,.12);
+      --text:#eaf0ff;
+      --muted:rgba(234,240,255,.72);
+      --ok:rgba(124,255,178,.22);
+      --okb:rgba(124,255,178,.35);
+      --bad:rgba(255,138,161,.20);
+      --badb:rgba(255,138,161,.35);
+      --cell:#0a0d1a;
+      --cellBorder:rgba(255,255,255,.18);
+    }
+    *{box-sizing:border-box}
+    body{
+      margin:0;color:var(--text);
+      background:
+        radial-gradient(900px 500px at 20% -10%, rgba(180,160,255,.22), transparent 55%),
+        radial-gradient(900px 500px at 90% 10%, rgba(124,255,178,.12), transparent 55%),
+        radial-gradient(900px 700px at 55% 120%, rgba(255,138,161,.10), transparent 60%),
+        var(--bg);
+      font-family: ui-sans-serif, system-ui, -apple-system, Segoe UI, Roboto, Arial, sans-serif;
+      letter-spacing:.2px;
+    }
+    .wrap{max-width:980px;margin:0 auto;padding:28px 16px 64px}
+    .top{display:flex;gap:12px;align-items:center;justify-content:space-between;margin-bottom:16px;flex-wrap:wrap}
+    .badge{
+      font-size:12px;padding:7px 10px;border:1px solid var(--border);
+      border-radius:999px;background:rgba(255,255,255,.04);color:var(--muted);white-space:nowrap;
+    }
+    .card{
+      border:1px solid var(--border);
+      background:linear-gradient(180deg, rgba(255,255,255,.06), rgba(255,255,255,.04));
+      border-radius:22px; box-shadow: 0 18px 45px rgba(0,0,0,.35); overflow:hidden;
+    }
+    .header{padding:18px 18px 14px;border-bottom:1px solid rgba(255,255,255,.08);background:rgba(0,0,0,.18)}
+    h1{margin:0;font-size:22px;letter-spacing:.4px}
+    .sub{margin:8px 0 0;color:var(--muted);line-height:1.5}
+    .content{padding:18px}
+    .section{
+      border:1px solid rgba(255,255,255,.10);
+      background:var(--panel2);
+      border-radius:18px;
+      padding:16px;
+      margin-top:14px;
+    }
+    .title{display:flex;align-items:center;gap:10px;margin:0 0 10px;font-weight:800;letter-spacing:.4px}
+    .dot{width:10px;height:10px;border-radius:50%;background:rgba(180,160,255,.55);box-shadow:0 0 18px rgba(180,160,255,.38)}
+    .hint{color:var(--muted);font-size:13px;line-height:1.45;margin-top:8px}
+    .grid{display:grid;gap:12px;margin-top:10px}
+    label{display:block;font-weight:700;margin-bottom:8px}
+    input[type="text"], input[type="date"]{
+      width:100%;padding:12px 12px;font-size:16px;border-radius:14px;
+      border:1px solid rgba(255,255,255,.16);background:rgba(255,255,255,.06);
+      color:var(--text);outline:none;
+    }
+    input:focus{border-color:rgba(180,160,255,.45)}
+    .row{display:flex;gap:10px;flex-wrap:wrap;align-items:center;margin-top:12px}
+    button{
+      padding:12px 14px;border-radius:14px;border:1px solid rgba(255,255,255,.16);
+      background:rgba(255,255,255,.10);color:var(--text);font-weight:800;cursor:pointer;
+    }
+    button:hover{background:rgba(255,255,255,.14)}
+    .status{
+      font-size:14px;padding:10px 12px;border-radius:14px;border:1px solid rgba(255,255,255,.12);
+      background:rgba(255,255,255,.05);color:var(--muted);
+    }
+    .status.ok{background:var(--ok);border-color:var(--okb);color:rgba(210,255,230,.95)}
+    .status.bad{background:var(--bad);border-color:var(--badb);color:rgba(255,210,220,.95)}
+    .hidden{display:none}
+
+    /* Crossword */
+    .cwGrid{
+      border-radius:18px;border:1px solid rgba(255,255,255,.10);
+      background:rgba(255,255,255,.05);
+      padding:14px; overflow:auto;
+    }
+    .cwTable{border-collapse:separate;border-spacing:6px;margin:0 auto}
+    .cell{
+      width:34px;height:34px;border-radius:10px;background:var(--cell);
+      border:1px solid var(--cellBorder);display:flex;align-items:center;justify-content:center;
+      font-weight:900;font-size:16px;text-transform:uppercase;position:relative;
+      box-shadow: inset 0 0 0 1px rgba(0,0,0,.25);
+    }
+    .cell.empty{background:transparent;border:1px dashed rgba(255,255,255,.08);box-shadow:none}
+    .cell.hl{
+      border-color: rgba(180,160,255,.60);
+      box-shadow: 0 0 0 3px rgba(180,160,255,.12), inset 0 0 0 1px rgba(0,0,0,.25);
+      background: linear-gradient(180deg, rgba(180,160,255,.18), rgba(0,0,0,.20));
+    }
+    .cell.filled{background:rgba(255,255,255,.08)}
+    .num{position:absolute;top:4px;left:6px;font-size:10px;font-weight:800;color:rgba(234,240,255,.78)}
+
+    /* Questions below */
+    .switcher{display:flex;gap:8px;flex-wrap:wrap;margin-top:14px}
+    .chip{
+      padding:10px 12px;border-radius:999px;border:1px solid rgba(255,255,255,.16);
+      background:rgba(255,255,255,.08);color:var(--text);font-weight:900;cursor:pointer;
+      min-width:44px;text-align:center;
+    }
+    .chip.active{
+      background:rgba(180,160,255,.20);
+      border-color: rgba(180,160,255,.45);
+      box-shadow:0 0 0 3px rgba(180,160,255,.10);
+    }
+    .qaCard{
+      border:1px solid rgba(255,255,255,.10);
+      border-radius:18px;
+      background:rgba(0,0,0,.18);
+      padding:14px;
+      margin-top:10px;
+    }
+    .qaTitle{display:flex;align-items:center;gap:10px;font-weight:900;margin:0 0 8px}
+    .qaTitle .pill{
+      font-size:12px;padding:6px 10px;border-radius:999px;border:1px solid rgba(255,255,255,.14);
+      background:rgba(255,255,255,.06);color:var(--muted);
+    }
+
+    .talenkaRow{
+      display:flex;justify-content:center;gap:10px;padding:12px;border-radius:18px;
+      border:1px dashed rgba(255,255,255,.20);background:rgba(255,255,255,.05);margin-top:12px;
+    }
+    .tile{
+      width:46px;height:54px;border-radius:14px;display:flex;align-items:center;justify-content:center;
+      font-size:22px;font-weight:900;background:rgba(0,0,0,.28);border:1px solid rgba(255,255,255,.12);
+    }
+    .tile.filled{background:rgba(124,255,178,.14);border-color:rgba(124,255,178,.34)}
+
+    .reveal{
+      display:none;margin-top:14px;padding:16px;border-radius:18px;
+      border:1px solid rgba(124,255,178,.25);background:rgba(124,255,178,.10);
+    }
+    .reveal h2{margin:0 0 8px;font-size:20px}
+    .sig{
+      margin-top:18px;display:flex;justify-content:flex-end;
+      color:rgba(234,240,255,.78);
+      font-family: ui-serif, Georgia, "Times New Roman", serif;
+      letter-spacing:.6px;font-style:italic;
+    }
+  </style>
+</head>
+
+<body>
+  <div class="wrap">
+    <div class="top">
+      <div class="badge">SPIS: ADVENTNÍ KALENDÁŘ • FINÁLNÍ KROK</div>
+      <div class="badge">ROLE: Davideček15</div>
+    </div>
+
+    <div class="card">
+      <div class="header">
+        <h1>Skoro po měsíci… jdeme to dokončit!😈❤️</h1>
+        <p class="sub"> Neboooj, tady tě čekají už jen tři mini hádanky! Easy peasy pro mistra :p </p>
+      </div>
+
+      <div class="content">
+        <!-- STEP 1 -->
+        <div id="step1" class="section">
+          <div class="title"><span class="dot"></span>1) Souřadnice</div>
+          <p class="sub">Zadej souřadnice ve formátu <b>xx.xxxxxxx, yy.yyyyyyy</b>.</p>
+          <div class="grid">
+            <div>
+              <label for="coords"> </label>
+              <input id="coords" type="text" placeholder="xx.xxxxxxx, yy.yyyyyyy" autocomplete="off">
+              <div class="hint">Tip: Už víme, že to máš! Ale formality jsou neodbytnou součástí života… tak makej 😄</div>
+              <div id="coordsStatus" class="status" style="margin-top:10px">Čekám na zadání…</div>
+            </div>
+          </div>
+          <div class="row">
+            <button type="button" id="coordsBtn">Pokračovat</button>
+          </div>
+        </div>
+
+        <!-- STEP 2 -->
+        <div id="step2" class="section hidden">
+          <div class="title"><span class="dot"></span>2) Časový otisk</div>
+          <p class="sub">Když víš, <b>co</b> se na tom místě stalo, zvládneš i <b>kdy</b>. Vyber datum v kalendáři.</p>
+          <div class="grid">
+            <div>
+              <label for="datePick">Datum:</label>
+              <input id="datePick" type="date">
+              <div class="hint">Podstatný je den a měsíc — rok zatím síce řešít nemusíme ale zadej ho tam :D</div>
+            </div>
+          </div>
+          <div class="row">
+            <button type="button" id="dateBtn">Odemknout další stopu</button>
+            <span id="dateStatus" class="status">Čekám na datum…</span>
+          </div>
+        </div>
+
+        <!-- STEP 3 -->
+        <div id="step3" class="section hidden">
+          <div class="title"><span class="dot"></span>Hádanka pro důchodce</div>
+          <p class="sub">Piš <b>bez diakritiky</b>. Zvýrazněný sloupec je tajenka :p</p>
+
+          <div class="cwGrid">
+            <div class="hint" style="text-align:center;margin:0 0 10px">
+              Tip: můžeš přeskakovat otázky jak chceš. Křížovka se doplňuje průběžně.
+            </div>
+
+            <table class="cwTable" id="cwTable"></table>
+
+            <div class="talenkaRow" aria-label="Tajenka">
+              <div id="t1" class="tile">?</div>
+              <div id="t2" class="tile">?</div>
+              <div id="t3" class="tile">?</div>
+              <div id="t4" class="tile">?</div>
+              <div id="t5" class="tile">?</div>
+            </div>
+          </div>
+
+          <!-- Questions below -->
+          <div class="switcher" role="tablist" aria-label="Otázky">
+            <div class="chip active" data-q="1">1</div>
+            <div class="chip" data-q="2">2</div>
+            <div class="chip" data-q="3">3</div>
+            <div class="chip" data-q="4">4</div>
+            <div class="chip" data-q="5">5</div>
+            <div class="chip" data-q="6">6</div>
+          </div>
+
+          <div class="qaCard" id="qa"></div>
+
+          <div class="row">
+            <button type="button" id="crossBtn">Zkontrolovat</button>
+            <span id="crossStatus" class="status">Až budeš hotový, zkontroluj celou křížovku.</span>
+          </div>
+
+          <div id="finalReveal" class="reveal">
+            <h2>✅ KANCL</h2>
+            <p class="sub" style="margin:0">
+              Jsi skvělý, <b>miláčku-náčelníku!</b> 🖤<br>
+              V kanclu tě čeká něco malééého ke svátku.
+			  Všechno nejlepší!
+            </p>
+            <div class="sig">S rododendronem, Áňa 🖤</div>
+          </div>
+        </div>
+
+      </div>
+    </div>
+  </div>
+
+<script>
+  function norm(s){
+    return (s || "").toString().trim().toLowerCase().normalize("NFD").replace(/[\u0300-\u036f]/g, "");
+  }
+  function show(id){ document.getElementById(id).classList.remove("hidden"); }
+  function setStatus(el, ok, msg){
+    el.textContent = msg;
+    el.className = "status " + (ok ? "ok" : "bad");
+  }
+  function setTile(i, ch){
+    const el = document.getElementById("t"+i);
+    el.textContent = ch || "?";
+    if(ch) el.classList.add("filled");
+    else el.classList.remove("filled");
+  }
+
+  // Step 1
+  const coordsStatus = document.getElementById("coordsStatus");
+  document.getElementById("coordsBtn").addEventListener("click", () => {
+    const v = document.getElementById("coords").value.trim();
+    if(!v){ setStatus(coordsStatus,false,"Zadej souřadnice ve formátu: xx.xxxxxxx, yy.yyyyyyy"); return; }
+    setStatus(coordsStatus,true,"Záznam přijat. Jdeme dál.");
+    show("step2");
+    document.getElementById("step2").scrollIntoView({behavior:"smooth", block:"start"});
+  });
+
+  // Step 2
+  const datePick = document.getElementById("datePick");
+  const dateStatus = document.getElementById("dateStatus");
+  function fromPicker(val){
+    if(!val) return "";
+    const m = /^(\d{4})-(\d{2})-(\d{2})$/.exec(val);
+    if(!m) return "";
+    return `${m[3]}.${m[2]}`;
+  }
+  function okDayMonth(dm){ return dm === "25.07" || dm === "26.07"; }
+  document.getElementById("dateBtn").addEventListener("click", () => {
+    const dm = fromPicker(datePick.value);
+    if(!dm){ setStatus(dateStatus,false,"Vyber datum v kalendáři 🙂"); return; }
+    if(!okDayMonth(dm)){
+      setStatus(dateStatus,false,"Tohle nesedí… Tip: možná ti s tím pomůže nějaká naše společná skupina ve WhatsAppu s fotkami 🙂");
+      return;
+    }
+    setStatus(dateStatus,true,"Časový otisk potvrzen. Pokračuj.");
+    show("step3");
+    document.getElementById("step3").scrollIntoView({behavior:"smooth", block:"start"});
+  });
+
+  // ===== Crossword geometry (no empty first/last row) =====
+  const ROWS = 8;
+  const COLS = 11;
+  const SECRET_COL = 7;
+  const SECRET_ROWS = [1,2,3,4,5]; // K A N C L shora dolů (bez prázdných řádků)
+
+  const WORDS = {
+    cecky: "cecky",
+    dada: "dada",
+    rododendron: "rododendron", // 11
+    grinch: "grinch",
+    milacek: "milacek",
+    mnam: "mnam"
+  };
+
+  const PICK = {
+    cecky: 4,        // cecKy
+    dada: 4,         // dadA
+    rododendron: 7,  // rododeNdron (to první N)
+    grinch: 5,       // grinCh
+    milacek: 3       // miLacek
+  };
+
+  const ROW_FOR = {
+    cecky: SECRET_ROWS[0],       // row1 -> K
+    dada: SECRET_ROWS[1],        // row2 -> A
+    rododendron: SECRET_ROWS[2], // row3 -> N
+    grinch: SECRET_ROWS[3],      // row4 -> C
+    milacek: SECRET_ROWS[4],     // row5 -> L
+  };
+
+  function startColFor(word){
+    return SECRET_COL - (PICK[word] - 1);
+  }
+
+  const MIL_START_COL = startColFor("milacek");        // start M
+  const MNAM_START = { r: ROW_FOR.milacek, c: MIL_START_COL }; // stejné startovní M
+
+  const cwTable = document.getElementById("cwTable");
+  const cells = {};
+  const clueNums = {};
+
+  function key(r,c){ return `${r},${c}`; }
+
+  function buildGrid(){
+    cwTable.innerHTML = "";
+    for(let r=1;r<=ROWS;r++){
+      const tr = document.createElement("tr");
+      for(let c=1;c<=COLS;c++){
+        const td = document.createElement("td");
+        const div = document.createElement("div");
+        div.className = "cell empty";
+        td.appendChild(div);
+        tr.appendChild(td);
+        cells[key(r,c)] = div;
+      }
+      cwTable.appendChild(tr);
+    }
+
+    markActiveCells();
+
+    // highlight secret column cells
+    SECRET_ROWS.forEach(r=>{
+      const el = cells[key(r,SECRET_COL)];
+      el.classList.remove("empty");
+      el.classList.add("hl");
+    });
+
+    // clue numbers (start cells)
+    setClue(ROW_FOR.cecky, startColFor("cecky"), "1");
+    setClue(ROW_FOR.dada, startColFor("dada"), "2");
+    setClue(ROW_FOR.rododendron, startColFor("rododendron"), "3");
+    setClue(ROW_FOR.grinch, startColFor("grinch"), "4");
+    setClue(MNAM_START.r, MNAM_START.c, "5/6");
+    renderClues();
+
+    // initial fill from whatever is typed (empty at start)
+    updateGridFromInputs();
+  }
+
+  function setClue(r,c,text){ clueNums[key(r,c)] = text; }
+
+  function renderClues(){
+    Object.entries(clueNums).forEach(([k, text])=>{
+      const el = cells[k];
+      if(!el) return;
+      el.classList.remove("empty");
+      let num = el.querySelector(".num");
+      if(!num){
+        num = document.createElement("span");
+        num.className = "num";
+        el.appendChild(num);
+      }
+      num.textContent = text;
+    });
+  }
+
+  function markWordCellsHorizontal(word){
+    const w = WORDS[word];
+    const r = ROW_FOR[word];
+    const sc = startColFor(word);
+    for(let i=0;i<w.length;i++){
+      const c = sc + i;
+      const el = cells[key(r,c)];
+      if(!el) continue;
+      el.classList.remove("empty");
+    }
+  }
+
+  function markWordCellsVertical(word, start){
+    const w = WORDS[word];
+    for(let i=0;i<w.length;i++){
+      const r = start.r + i;
+      const c = start.c;
+      const el = cells[key(r,c)];
+      if(!el) continue;
+      el.classList.remove("empty");
+    }
+  }
+
+  function markActiveCells(){
+    ["cecky","dada","rododendron","grinch","milacek"].forEach(markWordCellsHorizontal);
+    markWordCellsVertical("mnam", MNAM_START);
+  }
+
+  function clearLetters(){
+    Object.values(cells).forEach(el=>{
+      const num = el.querySelector(".num");
+      const keepHL = el.classList.contains("hl");
+      const keepEmpty = el.classList.contains("empty");
+      el.textContent = "";
+      if(num) el.appendChild(num);
+      if(keepHL) el.classList.add("hl");
+      if(keepEmpty) el.classList.add("empty");
+      el.classList.remove("filled");
+    });
+    renderClues();
+    SECRET_ROWS.forEach(r=>{
+      const el = cells[key(r,SECRET_COL)];
+      if(el) el.classList.add("hl");
+    });
+  }
+
+  function putLetter(r,c,ch){
+    const el = cells[key(r,c)];
+    if(!el) return;
+    const num = el.querySelector(".num");
+    el.textContent = (ch || "").toUpperCase();
+    if(num) el.appendChild(num);
+    if(ch) el.classList.add("filled");
+    el.classList.remove("empty");
+  }
+
+  function fillHorizontalWithTyped(word, typed){
+    const w = WORDS[word];
+    const r = ROW_FOR[word];
+    const sc = startColFor(word);
+
+    // typed string can be shorter/longer; we only place up to word length
+    for(let i=0;i<w.length;i++){
+      const ch = (typed && typed[i]) ? typed[i] : "";
+      putLetter(r, sc+i, ch);
+    }
+  }
+
+  function fillVerticalWithTyped(word, start, typed){
+    const w = WORDS[word];
+    for(let i=0;i<w.length;i++){
+      const ch = (typed && typed[i]) ? typed[i] : "";
+      putLetter(start.r+i, start.c, ch);
+    }
+  }
+
+  // ===== Questions (5 and 6 swapped texts only) =====
+  const qa = document.getElementById("qa");
+  const store = { q1:"", q2:"", q3:"", q4:"", q5:"", q6:"" };
+
+  // display mapping (as you wanted earlier):
+  const questions = {
+    1: { inputId:"q1", label:"1) Nehezký a vtipný název prsou, co říkáš když jsi „nasraný“?" },
+    2: { inputId:"q2", label:"2) Moje nejoblíbenější zkratka tvého jména?" },
+    3: { inputId:"q3", label:"3) Můj překlad „mám tě ráda“ na taxikářský jazýk?" },
+    4: { inputId:"q4", label:"4) Poslední pyžamo, co sis koupil pro sebe, bylo s jakou postavičkou?" },
+    5: { inputId:"q6", label:"5) Jaké slovo slyšíš, když mi vyhroužuješ mě zbušit?" }, // MNAM
+    6: { inputId:"q5", label:"6) Tvoje jméno se překládá jako?" }, // MILACEK
+  };
+
+  function renderQuestion(n){
+    const q = questions[n];
+    qa.innerHTML = `
+      <div class="qaTitle"><span class="pill">Otázka ${n}</span></div>
+      <label for="${q.inputId}">${q.label}</label>
+      <input id="${q.inputId}" type="text" placeholder="bez diakritiky" autocomplete="off"
+             value="${(store[q.inputId]||"").replace(/"/g,'&quot;')}">
+      <div class="hint" style="margin-top:10px">Křížovka se doplňuje průběžně při psaní.</div>
+    `;
+    const input = document.getElementById(q.inputId);
+    input.addEventListener("input", ()=>{
+      store[q.inputId] = input.value;
+      updateGridFromInputs();   // PRŮBĚŽNÉ DOPLŇOVÁNÍ
+      updateTalenkaTiles();     // i tajenka se bude „skládat“ postupně
+    });
+  }
+
+  document.querySelectorAll(".chip").forEach(ch=>{
+    ch.addEventListener("click", ()=>{
+      document.querySelectorAll(".chip").forEach(x=>x.classList.remove("active"));
+      ch.classList.add("active");
+      renderQuestion(Number(ch.dataset.q));
+    });
+  });
+
+  // fill grid from whatever user typed (no correctness checking here)
+  function updateGridFromInputs(){
+    clearLetters();
+
+    // normalize & strip diacritics for filling (so it behaves like your rule)
+    const t1 = norm(store.q1);
+    const t2 = norm(store.q2);
+    const t3 = norm(store.q3);
+    const t4 = norm(store.q4);
+    const t5 = norm(store.q5);
+    const t6 = norm(store.q6);
+
+    fillHorizontalWithTyped("cecky", t1);
+    fillHorizontalWithTyped("dada", t2);
+    fillHorizontalWithTyped("rododendron", t3);
+    fillHorizontalWithTyped("grinch", t4);
+    fillHorizontalWithTyped("milacek", t5);
+
+    // MNAM vertical shares the M cell – we still allow typing it anytime
+    fillVerticalWithTyped("mnam", MNAM_START, t6);
+  }
+
+  // Tajenka tiles: show the current letter in the secret cells, but only if that cell has a letter
+  function getCellChar(r,c){
+    const el = cells[key(r,c)];
+    if(!el) return "";
+    // textContent includes the clue numbers? no, those are spans; read only first text char
+    const txt = (el.childNodes[0] && el.childNodes[0].nodeType === 3) ? el.childNodes[0].textContent : el.textContent;
+    return (txt || "").trim().slice(0,1).toUpperCase();
+  }
+  function updateTalenkaTiles(){
+    setTile(1, getCellChar(SECRET_ROWS[0], SECRET_COL));
+    setTile(2, getCellChar(SECRET_ROWS[1], SECRET_COL));
+    setTile(3, getCellChar(SECRET_ROWS[2], SECRET_COL));
+    setTile(4, getCellChar(SECRET_ROWS[3], SECRET_COL));
+    setTile(5, getCellChar(SECRET_ROWS[4], SECRET_COL));
+  }
+
+  // One-shot validation for the whole crossword only
+  const expected = {
+    q1:"cecky",
+    q2:"dada",
+    q3:"rododendron",
+    q4:"grinch",
+    q5:"milacek",
+    q6:"mnam"
+  };
+
+  function validateAll(){
+    const ok =
+      norm(store.q1) === expected.q1 &&
+      norm(store.q2) === expected.q2 &&
+      norm(store.q3) === expected.q3 &&
+      norm(store.q4) === expected.q4 &&
+      norm(store.q5) === expected.q5 &&
+      norm(store.q6) === expected.q6;
+
+    const cs = document.getElementById("crossStatus");
+    if(ok){
+      setStatus(cs, true, "Sedí. Křížovka vyřešena.");
+      document.getElementById("finalReveal").style.display = "block";
+      document.getElementById("finalReveal").scrollIntoView({behavior:"smooth", block:"center"});
+    } else {
+      setStatus(cs, false, "Ještě něco nesedí. Zkus doplnit nebo přepnout otázky.");
+      document.getElementById("finalReveal").style.display = "none";
+    }
+  }
+
+  document.getElementById("crossBtn").addEventListener("click", validateAll);
+
+  // init
+  buildGrid();
+  renderQuestion(1);
+  updateTalenkaTiles();
+</script>
+</body>
+</html>
